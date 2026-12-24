@@ -5,15 +5,26 @@ const LES={},ORDER=[];
 for(const s in SUB)for(const l of SUB[s].d)if(l.id){l.s=s;LES[l.id]=l;ORDER.push(l.id)}
 const QS={};ORDER.forEach(id=>LES[id].q.forEach((q,i)=>QS[id+':'+i]={k:id+':'+i,l:LES[id],q:q[0],o:q[1],x:q[2]}));
 
-const VO=[];for(let i=1;i<=128;i++){const v=VD[i],l={...v,id:'v'+i,s:'v'};VO.push(l);l.q.forEach((q,j)=>QS[l.id+':'+j]={k:l.id+':'+j,l,q:q[0],o:q[1],x:q[2]})}
+const VO=[];for(let i=1;i<=128;i++){const v=VD[i],l={...v,id:'v'+i,s:'v'};VO.push(l);l.q.forEach((q,j)=>QS[l.id+':'+j]={k:l.id+':'+j,l,q:q[0],o:q[1],x:q[2],d:q[3]=='d'})}
 const lk=l=>l.s=='v'?`#/vd/${l.n}`:`#/bai/${l.id}`,BY={};ORDER.forEach(i=>BY[i]=LES[i]);VO.forEach(l=>BY[l.id]=l);
 /* Lưu trên máy. db.c[khóa] = {b: hộp Leitner, d: ngày đến hạn, r: đúng, w: sai} */
 const KEY='on-y-khoa-v1',STEP=[0,1,3,7,16,35,90];
 const CS={},CO_=[];for(const c of CA.filter(c=>c.id).sort((a,b)=>a.lv-b.lv||!!b.real-!!a.real)){CS[c.id]=c;CO_.push(c.id)}
 const tag=c=>`${AT[c.at]}, ${c.real?'ca thật':'ca mô phỏng'}`;let F={at:'',real:false};
-let db={c:{},done:{},ca:{}},mem=false;
-try{const x=JSON.parse(localStorage.getItem(KEY));if(valid(x))db={ca:{},...x}}catch(e){}
-function valid(x){return !!x&&typeof x.c=='object'&&x.c&&typeof x.done=='object'&&x.done&&Object.values(x.c).every(c=>c&&['b','d','r','w'].every(k=>Number.isFinite(c[k]))&&STEP[c.b]!==undefined)}
+const EM=()=>({c:{},done:{},ca:{},yl:{},vd:{},truc:[],trucL:[],thi:[],last:[],mk:null});let db=EM(),mem=false;
+/* Chỉ nhận đúng kiểu dữ liệu, phần lạ bị bỏ, để tệp nhập hỏng không làm trắng trang */
+function clean(x){const N=Number.isFinite,O=v=>v&&typeof v=='object'&&!Array.isArray(v)?Object.entries(v):[],A=v=>Array.isArray(v)?v:[],o=EM(),pc=v=>Math.min(100,Math.max(0,v));x=x&&typeof x=='object'?x:{};
+  O(x.c).forEach(([k,c])=>{if(QS[k]&&c&&['b','d','r','w'].every(f=>N(c[f]))&&STEP[c.b]!==undefined)o.c[k]={b:c.b,d:c.d,r:c.r,w:c.w}});
+  O(x.done).forEach(([k])=>{if(LES[k])o.done[k]=1});O(x.ca).forEach(([k,v])=>{if(CS[k]&&v&&N(v.s))o.ca[k]={s:pc(v.s),d:N(v.d)?v.d:0}});
+  O(x.yl).forEach(([k,v])=>{if(YL[k]&&N(v))o.yl[k]=Math.min(4,Math.max(0,v))});O(x.vd).forEach(([k,v])=>{if(VD[k]&&N(v))o.vd[k]=v});
+  o.truc=A(x.truc).filter(N).map(pc);o.trucL=A(x.trucL).filter(v=>typeof v=='string');o.last=A(x.last).filter(k=>QS[k]);
+  o.thi=A(x.thi).filter(t=>t&&[t.d,t.n,t.s].every(N)).map(t=>({d:t.d,n:t.n,s:pc(t.s)}));
+  const m=x.mk,n=A(m&&m.k).length;if(n&&m.k.every(k=>QS[k])&&[m.o,m.a,m.f].every(v=>A(v).length==n)&&m.o.every(p=>A(p).length==4&&[0,1,2,3].every(q=>p.includes(q)))&&m.a.every(a=>[-1,0,1,2,3].includes(a)))
+    o.mk={k:m.k,o:m.o,a:m.a,f:m.f.map(f=>f?1:0),i:N(m.i)&&m.k[m.i]?m.i:0,r:N(m.r)?m.r:N(m.t)?Math.max(60,(m.t-Date.now())/1e3):n*77};
+  return o}
+const isDb=x=>!!x&&typeof x=='object'&&!!x.c&&typeof x.c=='object'&&!!x.done&&typeof x.done=='object';
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x)db=clean(x)}catch(e){}
+addEventListener('storage',e=>{if(e.key==KEY&&e.newValue)try{db=clean(JSON.parse(e.newValue));nav()}catch(_){}});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));mem=false}catch(e){mem=true}nav()}
 const day=()=>{const n=new Date();return Math.floor((n-n.getTimezoneOffset()*6e4)/864e5)};
 const due=()=>Object.keys(db.c).filter(k=>QS[k]&&db.c[k].d<=day());
@@ -37,6 +48,7 @@ function mount(el,m){const v={};m.c.forEach(c=>v[c.id]=c.val);
       b.onclick=()=>{v[c.id]=k;e.querySelectorAll('button').forEach(z=>z.setAttribute('aria-pressed',z===b));draw()};e.append(b)})}
     ctl.append(e)});draw()}
 
+const bug=Q=>`<p class="src"><a href="https://github.com/olivernguyen2611/App-linh-tinh/issues/new?title=${encodeURIComponent('Ôn Y Khoa: xem lại câu '+Q.k+' ('+Q.l.t+')')}&body=${encodeURIComponent(Q.q+'\n\nĐáp án trên web: '+Q.o[0]+'\n\nĐiểm cần sửa và nguồn:\n')}" target="_blank" rel="noopener">Thấy câu này sai? Ghi lại trên GitHub</a></p>`;
 /* mode: 'learn' sai thì hỏi lại cuối lượt; 'exam' chấm một lần */
 function quiz(el,keys,{mode='learn',end,nxt}){const total=keys.length;let list=[...keys],i=0,right=0;const first={};
   function show(){if(i>=list.length)return finish();const Q=QS[list[i]],os=shuf(Q.o.map((t,j)=>[t,j==0]));let done=false;
@@ -46,7 +58,7 @@ function quiz(el,keys,{mode='learn',end,nxt}){const total=keys.length;let list=[
       if(!ok&&mode=='learn')list.push(Q.k);
       bs.forEach((z,j)=>{z.disabled=true;if(os[j][1])z.classList.add('r')});if(!ok)b.classList.add('w');
       el.querySelector('.ex').innerHTML=`<p><b>${ok?'Đúng.':'Chưa đúng.'}</b> ${esc(Q.x)}</p><div class="row"><button class="btn">${i+1<list.length?'Câu tiếp theo':'Xem kết quả'}</button>${mode!='lesson'?`<a href="${lk(Q.l)}">Mở ${Q.l.t}</a>`:''}</div>`;
-      const n=el.querySelector('.ex button');n.onclick=()=>{i++;show()};n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'})};el.querySelector('.os').append(b);return b})}
+      el.querySelector('.ex').insertAdjacentHTML('beforeend',bug(Q));const n=el.querySelector('.ex button');n.onclick=()=>{i++;show()};n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'})};el.querySelector('.os').append(b);return b})}
   function finish(){const bad=Object.keys(first).filter(k=>!first[k]);end&&end(right,total,bad);
     el.innerHTML=`<h2>Đúng ${right}/${total} câu ngay lần đầu</h2><p>${bad.length?'Các câu sai sẽ quay lại trong mục Ôn hôm nay.':'Các câu này sẽ quay lại sau vài ngày để kiểm tra trí nhớ.'}</p>`+
      (bad.length?`<ul>${[...new Set(bad.map(k=>QS[k].l.id))].map(id=>`<li><a href="${lk(BY[id])}">${BY[id].t}</a></li>`).join('')}</ul>`:'')+`<div class="row next"></div>`;
@@ -61,8 +73,8 @@ function caseList(){const L=CO_.map(i=>CS[i]).filter(c=>(!F.at||c.at==F.at)&&(!F
     return `<a class="les" href="#/ca/${c.id}"><i class="dot" style="--p:${r?r.s:0}%"></i><span><b>${c.t}</b><span>${c.hook}</span><span class="at${c.real?' real':''}">${tag(c)}</span></span><em>${r?r.s+'%':c.min+' phút'}</em></a>`}).join('')+'</div>':''}).join('')||'<p>Chưa có ca nào khớp bộ lọc. Chọn bối cảnh khác.</p>'}
 function filters(){const el=$('#flt');el.innerHTML='';const add=(t,on,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=()=>{f();filters();$('#cl').innerHTML=caseList()};el.append(b)};
   add('Tất cả',!F.at,()=>F.at='');for(const k in AT)add(AT[k],F.at==k,()=>F.at=k);add('Chỉ ca thật',F.real,()=>F.real=!F.real)}
-function home(){const id=CO_.find(i=>!db.ca[i])||CO_.reduce((a,b)=>db.ca[b].s<db.ca[a].s?b:a),c=CS[id],n=due().length,any=Object.keys(db.ca).length;
-  app.innerHTML=banner128()+`<section class="hero"><div><h1>${c.t}</h1><p>${c.hook}</p><p class="soft"><small>Mức ${LV[c.lv].toLowerCase()}. ${tag(c)}.</small></p><div class="row"><a class="btn" href="#/ca/${id}">${any?'Vào ca tiếp theo':'Vào ca này'}</a>${n?`<a class="btn alt" href="#/on">Ôn ${n} câu đến hạn</a>`:''}</div></div><div class="model"><p>${esc(c.st[0].s)}</p>${vit(c.st[0].v)}</div></section>
+function home(){const id=CO_.find(i=>!db.ca[i])||CO_.reduce((a,b)=>db.ca[b].s<db.ca[a].s?b:a),c=CS[id],any=Object.keys(db.ca).length;
+  app.innerHTML=banner128()+`<section class="hero"><div><h2 class="big">${c.t}</h2><p>${c.hook}</p><p class="soft"><small>Mức ${LV[c.lv].toLowerCase()}. ${tag(c)}.</small></p><div class="row"><a class="btn" href="#/ca/${id}">${any?'Vào ca tiếp theo':'Vào ca này'}</a></div></div><div class="model"><p>${esc(c.st[0].s)}</p>${vit(c.st[0].v)}</div></section>
   <section class="duty"><div><h2>Trực đêm: ba giường gọi cùng lúc</h2><p>Tự hỏi, tự khám, tự ra y lệnh, không có đáp án để chọn. Đồng hồ vẫn chạy.</p></div><a class="btn" href="#/truc">Nhận ca trực</a></section><section class="subj"><h2>Tình huống lâm sàng</h2><p class="soft">${CO_.length} ca, xếp từ dễ đến khó. ${CO_.filter(i=>CS[i].real).length} ca dựng từ báo cáo ca thật đăng miễn phí, có link bài gốc.</p><div class="seg" id="flt" role="group" aria-label="Lọc ca"></div><div id="cl">${caseList()}</div></section>`+
   Object.entries(SUB).map(([s,o])=>`<section class="subj ${s}"><h2>${o.n}</h2><p class="soft">Bài nền tảng có mô hình tương tác. Đã học ${o.d.filter(l=>l.id&&db.done[l.id]).length}/${o.d.filter(l=>l.id).length} bài.</p><div class="grid">${secs(o.d)}</div></section>`).join('');filters()}
 function casePage(id){const c=CS[id];if(!c)return home();let i=0,got=0;const log=[];
@@ -99,11 +111,15 @@ function stats(){const cs=Object.entries(db.c).filter(([k])=>QS[k]),r=cs.reduce(
   const weak=Object.keys(BY).map(id=>{const c=BY[id].q.map((_,i)=>db.c[id+':'+i]).filter(Boolean),R=c.reduce((a,x)=>a+x.r,0),W=c.reduce((a,x)=>a+x.w,0);return[id,W,R+W]}).filter(x=>x[1]).sort((a,b)=>b[1]/b[2]-a[1]/a[2]).slice(0,8);
   app.innerHTML=`<h1>Tiến độ</h1><p>Đã làm ${Object.keys(db.ca).filter(i=>CS[i]).length}/${CO_.length} ca, học ${ORDER.filter(i=>db.done[i]).length}/${ORDER.length} bài, nắm ${VO.filter(l=>prog(l)==100).length}/128 vấn đề, đã gặp ${cs.length}/${Object.keys(QS).length} câu${r+w?`, trả lời đúng ${Math.round(r/(r+w)*100)}%`:''}.</p>`+
   (weak.length?`<h2>Bài hay sai nhất</h2><table>${weak.map(([id,W,T])=>`<tr><td><a href="${lk(BY[id])}">${BY[id].t}</a></td><td>sai ${W}/${T} lượt</td></tr>`).join('')}</table>`:'')+
-  `<h2>Chuyển sang máy khác</h2><p>Tiến độ chỉ nằm trong trình duyệt này. Muốn học tiếp trên iPad hay máy tính, tải tệp rồi nạp ở máy kia.</p>${mem?'<p class="note bad">Trình duyệt đang chặn lưu trữ, tiến độ sẽ mất khi đóng trang. Tắt chế độ ẩn danh để lưu.</p>':''}
+  groupStats()+`<h2>Chuyển sang máy khác</h2><p>Tiến độ chỉ nằm trong trình duyệt này. Muốn học tiếp trên iPad hay máy tính, tải tệp rồi nạp ở máy kia. Trên iPhone và iPad, web mở từ biểu tượng ngoài màn hình chính lưu tiến độ riêng với Safari, nên hãy chọn một nơi để học.</p>${mem?'<p class="note bad">Trình duyệt đang chặn lưu trữ, tiến độ sẽ mất khi đóng trang. Tắt chế độ ẩn danh để lưu.</p>':''}
   <div class="row"><button class="btn" id="ex">Tải tệp tiến độ</button><button class="btn alt" id="im">Nạp tệp tiến độ</button><input type="file" id="fi" accept=".json,application/json" hidden></div><p id="msg" aria-live="polite"></p>`;
   $('#ex').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='on-y-khoa-tien-do.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
   $('#im').onclick=()=>$('#fi').click();
-  $('#fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!valid(x))throw 0;if(Object.keys(db.c).length&&!confirm('Nạp tệp sẽ thay tiến độ hiện có trên máy này. Tiếp tục?'))return;db={ca:{},...x};save();stats();$('#msg').textContent='Đã nạp tiến độ.'}catch(_){$('#msg').textContent='Tệp không đúng định dạng. Chọn tệp on-y-khoa-tien-do.json đã tải từ trang này.'}}}
+  $('#fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!isDb(x))throw 0;if(Object.keys(db.c).length&&!confirm('Nạp tệp sẽ thay tiến độ hiện có trên máy này. Tiếp tục?'))return;db=clean(x);save();stats();$('#msg').textContent='Đã nạp tiến độ.'}catch(_){$('#msg').textContent='Tệp không đúng định dạng. Chọn tệp on-y-khoa-tien-do.json đã tải từ trang này.'}}}
 function route(){clearInterval(tick);const[,p,id]=location.hash.split('/');({bai:()=>lesson(id),ca:()=>casePage(id),truc,on:review,thi:exam,128:hub128,vd:()=>vdPage(+id),de:mockRun,ylenh:()=>ylPage(id),'tien-do':stats}[p]||home)();nav();scrollTo(0,0);
   document.title=(p=='bai'&&LES[id]?LES[id].t+' | ':p=='ca'&&CS[id]?CS[id].t+' | ':p=='vd'&&VD[id]?VD[id].t+' | ':'')+'Ôn Y Khoa'}
 addEventListener('hashchange',()=>{route();app.focus({preventScroll:true})});route();
+/* Phím 1–4 chọn đáp án */
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||!/^[1-4]$/.test(e.key))return;const b=app.querySelectorAll('.quiz .opt,.mq .opt')[e.key-1];if(b&&!b.disabled)b.click()});
+if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
