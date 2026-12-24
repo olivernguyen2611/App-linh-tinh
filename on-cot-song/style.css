@@ -17,7 +17,7 @@ html{-webkit-text-size-adjust:100%;scroll-padding-top:4rem}
 body{margin:0;background:var(--nen);color:var(--muc);font:400 1rem/1.6 BeVN,system-ui,sans-serif;padding-bottom:calc(4.6rem + env(safe-area-inset-bottom))}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--chinh);outline-offset:2px}
+:focus-visible{outline:3px solid var(--chinh);outline-offset:2px}main:focus-visible{outline:0}
 h1,h2,h3,h4,.so{font-family:Archivo,system-ui,sans-serif;line-height:1.2;margin:0;font-weight:700;text-wrap:balance}
 h1{font-size:1.75rem;font-stretch:88%;font-weight:800;letter-spacing:-.01em}
 h2{font-size:1.3rem;font-stretch:92%}h3{font-size:1.08rem}h4{font-size:.95rem;margin:.9rem 0 .4rem}
