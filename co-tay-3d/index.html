@@ -11,7 +11,7 @@
 <script>
 const canvas=document.querySelector('canvas'),msg=document.querySelector('#msg');
 async function start(){
-const g=canvas.getContext('webgl2',{antialias:true});if(!g)throw Error('WebGL2');
+const g=canvas.getContext('webgl2',{antialias:true});
 const data=await (await fetch('Co_tay_3D.glb')).arrayBuffer(),len=new DataView(data).getUint32(12,true);
 const model=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,len)));
 const [pos,col,idx]=model.bufferViews.map((v,i)=>new (i===2?Uint32Array:Float32Array)(data,28+len+v.byteOffset,v.byteLength/4));
@@ -22,7 +22,35 @@ for(let j=0;j<idx.length;j+=3){
  const u=(k+1)%3,v=(k+2)%3,n=(pos[b+u]-pos[a+u])*(pos[c+v]-pos[a+v])-(pos[b+v]-pos[a+v])*(pos[c+u]-pos[a+u]);
  normals[a+k]+=n;normals[b+k]+=n;normals[c+k]+=n;
  }}
-const pr=g.createProgram();
+function software(){
+ const ctx=canvas.getContext('2d'),q=new Float32Array(pos.length),light=new Float32Array(pos.length/3);
+ let image,depth;
+ return function(){
+ const w=canvas.width,h=canvas.height,S=Math.min(w*21,h*16)*z*.5,A=Math.cos(x),B=Math.sin(x),C=Math.cos(y),D=Math.sin(y);
+ if(!image||image.width!==w||image.height!==h){image=ctx.createImageData(w,h);depth=new Float32Array(w*h)}
+ const pixels=image.data;pixels.fill(0);depth.fill(-1);
+ for(let i=0;i<pos.length;i+=3){
+ let t=A*pos[i+2]-B*pos[i];
+ q[i]=w/2+S*(A*pos[i]+B*pos[i+2]);q[i+1]=h/2-S*(C*pos[i+1]-D*t);q[i+2]=C*t+D*pos[i+1];
+ let a=normals[i],b=normals[i+1],c=normals[i+2],m=A*c-B*a,n=C*m+D*b;
+ light[i/3]=.26+.72*Math.max(0,(-.5*(A*a+B*c)+.65*(C*b-D*m)+n)*(n<0?-1:1)/(1.29*Math.sqrt(a*a+b*b+c*c+1e-30)));
+ }
+ for(let f=0;f<idx.length;f+=3){
+ const i=3*idx[f],j=3*idx[f+1],k=3*idx[f+2],ax=q[i],ay=q[i+1],bx=q[j],by=q[j+1],cx=q[k],cy=q[k+1];
+ const lo=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),hi=Math.min(w-1,Math.max(ax,bx,cx)),top=Math.max(0,Math.ceil(Math.min(ay,by,cy))),bottom=Math.min(h-1,Math.max(ay,by,cy));
+ const det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(det)<1e-7||lo>hi)continue;
+ for(let r=top;r<=bottom;r++)for(let s=lo;s<=hi;s++){
+ const a=((by-cy)*(s-cx)+(cx-bx)*(r-cy))/det,b=((cy-ay)*(s-cx)+(ax-cx)*(r-cy))/det,c=1-a-b;
+ if(a<0||b<0||c<0)continue;
+ let d=r*w+s,v=a*q[i+2]+b*q[j+2]+c*q[k+2];if(v<=depth[d])continue;depth[d]=v;
+ let t=280*(a*light[i/3]+b*light[j/3]+c*light[k/3]);d*=4;
+ pixels[d]=t*col[i];pixels[d+1]=t*col[i+1];pixels[d+2]=t*col[i+2];pixels[d+3]=255;
+ }}
+ ctx.putImageData(image,0,0)
+ }}
+const cpu=g?null:software();
+if(g){
+var pr=g.createProgram();
 function shader(type,src){let s=g.createShader(type);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s));g.attachShader(pr,s)}
 shader(g.VERTEX_SHADER,`#version 300 es
 layout(location=0)in vec3 p; layout(location=1)in vec3 color; layout(location=2)in vec3 normal;
@@ -38,10 +66,11 @@ result=vec4(pow(c,vec3(.74))*light+.08*pow(N.z,12.),1.);}`);
 g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))throw Error('link');g.useProgram(pr);
 [pos,col,normals].forEach((buf,i)=>{g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,buf,g.STATIC_DRAW);g.enableVertexAttribArray(i);g.vertexAttribPointer(i,3,g.FLOAT,false,0,0)});
 g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,idx,g.STATIC_DRAW);g.enable(g.DEPTH_TEST);
+}
 let x=0,y=0,z=1,frame=0;const buttons=document.querySelectorAll('nav button');
-function draw(){frame=0;let w=canvas.width,h=canvas.height,s=Math.min(w*21,h*16)*z;g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.uniform2f(g.getUniformLocation(pr,'angles'),x,y);g.uniform2f(g.getUniformLocation(pr,'scale'),s/w,s/h);g.drawElements(g.TRIANGLES,idx.length,g.UNSIGNED_INT,0)}
+function draw(){frame=0;if(cpu)return cpu();let w=canvas.width,h=canvas.height,s=Math.min(w*21,h*16)*z;g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.uniform2f(g.getUniformLocation(pr,'angles'),x,y);g.uniform2f(g.getUniformLocation(pr,'scale'),s/w,s/h);g.drawElements(g.TRIANGLES,idx.length,g.UNSIGNED_INT,0)}
 function render(){if(!frame)frame=requestAnimationFrame(draw)}
-new ResizeObserver(()=>{let d=Math.min(devicePixelRatio,2);canvas.width=canvas.clientWidth*d;canvas.height=canvas.clientHeight*d;render()}).observe(canvas);
+new ResizeObserver(()=>{let d=Math.min(devicePixelRatio,g?2:1);canvas.width=canvas.clientWidth*d;canvas.height=canvas.clientHeight*d;render()}).observe(canvas);
 function active(i){buttons.forEach((b,j)=>b.classList.toggle('active',i===j))}
 buttons.forEach((b,i)=>b.onclick=()=>{x=[0,1.04,Math.PI,0][i];y=0;z=1;active(i%3);render()});
 function zoom(f){z=Math.min(5,Math.max(.55,z*f));render()}
