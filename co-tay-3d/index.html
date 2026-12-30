@@ -1,0 +1,58 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Khớp cổ tay 3D</title>
+<style>
+*{box-sizing:border-box}body{background:#09131d;color:#f4f8fa;font:15px system-ui;margin:auto;max-width:1100px;padding:16px}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}h1{font-size:clamp(20px,4vw,30px);margin:0}a{color:#88deee;text-decoration:none}main{background:radial-gradient(#223a50,#0b1826);border:1px solid #253c4e;border-radius:18px;margin:14px auto;position:relative;overflow:hidden}canvas{display:block;width:100%;height:clamp(300px,62dvh,840px);touch-action:none;cursor:grab}button{border:1px solid #416074;color:white;background:#132638;border-radius:12px;padding:10px;cursor:pointer;font:inherit;min-height:44px}button:hover,button.active{background:#29536a;border-color:#8fe5ff}nav{justify-content:center;font-size:14px;gap:6px}p,footer{font-size:13px;color:#adc3d6}p{text-align:center}aside{position:absolute;left:12px;top:12px;display:grid;gap:6px}aside button{font-size:20px;width:44px}#msg{position:absolute;bottom:8%;width:100%;text-align:center}section{text-align:center;margin:12px auto;font-size:14px}footer{border-top:1px solid #243a4b;padding-top:14px}
+</style>
+<header><h1>Khớp cổ tay 3D</h1><a href="CT_Co_tay.png">Xem lát cắt CT ↗</a></header>
+<section><span style="color:#ff9857">● Xương nguyệt</span>　<span style="color:#55e0ef">● Mảnh gần xương thuyền</span></section>
+<main><canvas aria-label="Mô hình xương cổ tay xoay được"></canvas><aside><button aria-label="Phóng to">+</button><button aria-label="Thu nhỏ">−</button></aside><div id="msg">Đang tải mô hình…</div></main>
+<nav><button class="active">Mặt lòng</button><button>Chếch</button><button>Mặt lưng</button><button>Đặt lại</button></nav>
+<p>Kéo để xoay · Chụm hai ngón hoặc cuộn để thu phóng</p>
+<footer><span>Màu phân đoạn gần đúng, chỉ dùng để tham khảo.</span><a download href="Co_tay_3D.glb">Tải mô hình GLB ↓</a></footer>
+<script>
+const canvas=document.querySelector('canvas'),msg=document.querySelector('#msg');
+async function start(){
+const g=canvas.getContext('webgl2',{antialias:true});if(!g)throw Error('WebGL2');
+const data=await (await fetch('Co_tay_3D.glb')).arrayBuffer(),len=new DataView(data).getUint32(12,true);
+const model=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,len)));
+const [pos,col,idx]=model.bufferViews.map((v,i)=>new (i===2?Uint32Array:Float32Array)(data,28+len+v.byteOffset,v.byteLength/4));
+const normals=new Float32Array(pos.length);
+for(let j=0;j<idx.length;j+=3){
+ const a=3*idx[j],b=3*idx[j+1],c=3*idx[j+2];
+ for(let k=0;k<3;k++){
+ const u=(k+1)%3,v=(k+2)%3,n=(pos[b+u]-pos[a+u])*(pos[c+v]-pos[a+v])-(pos[b+v]-pos[a+v])*(pos[c+u]-pos[a+u]);
+ normals[a+k]+=n;normals[b+k]+=n;normals[c+k]+=n;
+ }}
+const pr=g.createProgram();
+function shader(type,src){let s=g.createShader(type);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s));g.attachShader(pr,s)}
+shader(g.VERTEX_SHADER,`#version 300 es
+layout(location=0)in vec3 p; layout(location=1)in vec3 color; layout(location=2)in vec3 normal;
+uniform vec2 angles,scale; out vec3 n,c;
+void main(){vec2 a=cos(angles),b=sin(angles);
+mat3 R=mat3(1,0,0,0,a.y,b.y,0,-b.y,a.y)*mat3(a.x,0,-b.x,0,1,0,b.x,0,a.x);
+vec3 q=R*p;gl_Position=vec4(q.xy*scale,-q.z*10.,1.);n=R*normalize(normal);c=color;}`);
+shader(g.FRAGMENT_SHADER,`#version 300 es
+precision highp float;in vec3 n,c;out vec4 result;
+void main(){vec3 N=normalize(n);if(N.z<0.)N=-N;
+float light=.23+.68*max(dot(N,normalize(vec3(-.5,.65,1))),0.)+.17*N.z;
+result=vec4(pow(c,vec3(.74))*light+.08*pow(N.z,12.),1.);}`);
+g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))throw Error('link');g.useProgram(pr);
+[pos,col,normals].forEach((buf,i)=>{g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,buf,g.STATIC_DRAW);g.enableVertexAttribArray(i);g.vertexAttribPointer(i,3,g.FLOAT,false,0,0)});
+g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,idx,g.STATIC_DRAW);g.enable(g.DEPTH_TEST);
+let x=0,y=0,z=1,frame=0;const buttons=document.querySelectorAll('nav button');
+function draw(){frame=0;let w=canvas.width,h=canvas.height,s=Math.min(w*21,h*16)*z;g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.uniform2f(g.getUniformLocation(pr,'angles'),x,y);g.uniform2f(g.getUniformLocation(pr,'scale'),s/w,s/h);g.drawElements(g.TRIANGLES,idx.length,g.UNSIGNED_INT,0)}
+function render(){if(!frame)frame=requestAnimationFrame(draw)}
+new ResizeObserver(()=>{let d=Math.min(devicePixelRatio,2);canvas.width=canvas.clientWidth*d;canvas.height=canvas.clientHeight*d;render()}).observe(canvas);
+function active(i){buttons.forEach((b,j)=>b.classList.toggle('active',i===j))}
+buttons.forEach((b,i)=>b.onclick=()=>{x=[0,1.04,Math.PI,0][i];y=0;z=1;active(i%3);render()});
+function zoom(f){z=Math.min(5,Math.max(.55,z*f));render()}
+document.querySelectorAll('aside button').forEach((b,i)=>b.onclick=()=>zoom(i?.8:1.25));
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001))};
+const pts=new Map(),dist=()=>{let [a,b]=pts.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)};
+canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>pts.delete(e.pointerId);
+canvas.onpointermove=e=>{let prev=pts.get(e.pointerId);if(!prev)return;
+if(pts.size===2){let d=dist();pts.set(e.pointerId,e);if(d)zoom(dist()/d)}
+else{pts.set(e.pointerId,e);x+=(e.clientX-prev.clientX)*.011;y+=(e.clientY-prev.clientY)*.011;active(-1);render()}};
+msg.hidden=true;render()}
+start().catch(e=>{console.error(e);msg.innerHTML='<a href="CT_Co_tay.png">Không tải được 3D. Xem ảnh CT ↗</a>'})
+</script></html>
