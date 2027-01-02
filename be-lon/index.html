@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Chặn mọi kết nối ra ngoài: số đo của bé không thể rời máy qua mạng -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Bé Lớn Từng Ngày</title>
+<meta name="description" content="Theo dõi cân nặng, chiều dài, vòng đầu của bé theo chuẩn WHO. Lưu trên điện thoại của mẹ, đưa bác sĩ xem khi đi khám.">
+<meta name="theme-color" content="#e4f2fb" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#15212e" media="(prefers-color-scheme:dark)">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Bé Lớn">
+<meta property="og:title" content="Bé Lớn Từng Ngày">
+<meta property="og:description" content="Theo dõi bé theo chuẩn WHO, lưu ngay trên máy của mẹ">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<main id="app" tabindex="-1"><noscript>Trang này cần JavaScript để chạy.</noscript></main>
+<nav id="nav" aria-label="Mục chính" hidden>
+<a href="#/" data-k=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>Nhà</a>
+<a href="#/bieu-do" data-k="bieu-do"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 16c3-1 4-7 12-9"/></svg>Biểu đồ</a>
+<a href="#/nhat-ky" data-k="nhat-ky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h11a1.5 1.5 0 0 1 1.5 1.5V20H7.5A2 2 0 0 1 5.500 18V4.500M9 9h6M9 13h6"/></svg>Nhật ký</a>
+<a href="#/cham-soc" data-k="cham-soc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.500-4.500-7.500-10A4 4 0 0 1 12 8a4 4 0 0 1 7.500 2c0 5.500-7.500 10-7.500 10z"/></svg>Chăm sóc</a>
+<a href="#/di-kham" data-k="di-kham"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v5a4 4 0 0 0 8 0V4M10 13v2.500a4.500 4.500 0 0 0 9 0V13"/><circle cx="19" cy="11" r="2"/></svg>Đi khám</a>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="hop"></dialog>
+<script src="who.js?v=1"></script>
+<script src="tinh.js?v=1"></script>
+<script src="noidung.js?v=1"></script>
+<script src="bieudo.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

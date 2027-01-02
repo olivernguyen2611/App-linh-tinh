@@ -2,6 +2,7 @@
 
 Tuyển tập app nhỏ chạy trên GitHub Pages: https://olivernguyen2611.github.io/App-linh-tinh/
 
+- 🐥 [Bé Lớn Từng Ngày](be-lon/) — theo dõi tăng trưởng của bé theo chuẩn WHO, mốc phát triển, tiêm chủng, chăm sóc theo tuổi có dẫn nguồn; xuất PDF cho bác sĩ. Số đo chỉ lưu trên máy, dùng được khi mất mạng. Bản thử nghiệm, nội dung chưa được bác sĩ nhi duyệt.
 - 🎯 [Chọn Giùm Tui](chon-giup-tui/) — nhập các lựa chọn đang phân vân, quay vòng quay ra kết quả.
 - 🕯️ [Thổi Nến Ước Nguyện](thoi-nen/) — thổi vào micro để tắt nến sinh nhật, điều ước bay lên trời sao.
 - 🦴 [Ôn Y Khoa](on-y-khoa/) — ca lâm sàng từ dễ đến khó cho bác sĩ chấn thương (có ca thật dẫn nguồn), chế độ trực đêm 3 giường, kèm bài nền tảng chấn thương chỉnh hình và nội khoa có mô hình tương tác.
